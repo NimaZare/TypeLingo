@@ -145,8 +145,11 @@ succeeded. Actual Google Persian→English and Argos Persian→English and
 English→Persian CLI requests succeeded. The test environment's sandbox disallows
 Unix sockets; the temporary local Xvfb TCP + accessibility bus setup received
 real events but could not prove the field's UNIX process identity. The production
-adapter correctly rejected it, so native external-field acceptance is **pending**
-the ordinary Linux CI desktop test running against a Unix D-Bus session. This
-is a release gate, not a verified universal Linux claim.
+adapter correctly rejected it in that isolated session. The first real GitHub
+CI runs identified and fixed a PyGObject AT-SPI text-method collision. GitHub
+Ubuntu 24.04 CI then passed 18 unit tests and real authenticated Unix D-Bus
+GTK fixture replacement, end caret and password refusal from source, portable
+launcher and installed DEB. This does not establish universal Linux or Wayland
+compatibility; distro install/removal and release checks remain required.
 
 References: [AT-SPI API](https://docs.gtk.org/atspi2/), [GTK3](https://docs.gtk.org/gtk3/).

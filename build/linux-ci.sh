@@ -80,7 +80,8 @@ printf 'synthetic acceptance data\n' > "$XDG_DATA_HOME/typelingo-ci-retention"
 sudo dpkg -i "$deb"
 test "$(cat "$XDG_DATA_HOME/typelingo-ci-retention")" = 'synthetic acceptance data'
 sudo apt-get remove -y typelingo
-if command -v typelingo; then echo "Package launcher still installed" >&2; exit 1; fi
+hash -r
+if [[ -e /usr/bin/typelingo || -e /usr/share/typelingo/linux/typelingo.py ]] || command -v typelingo; then echo "Package launcher or payload still installed" >&2; exit 1; fi
 test "$(cat "$XDG_DATA_HOME/typelingo-ci-retention")" = 'synthetic acceptance data'
 # Distro package installation and desktop startup on clean Debian and Fedora.
 # Their distro updates may change; a real failure blocks release publication.
@@ -94,7 +95,8 @@ if [[ "$target" != --preview ]]; then
     runuser -u typelingoci -- env HOME=/home/typelingoci typelingo --version
     timeout 60s runuser -u typelingoci -- env HOME=/home/typelingoci XDG_RUNTIME_DIR=/home/typelingoci/runtime NO_AT_BRIDGE=0 GDK_BACKEND=x11 dbus-run-session -- xvfb-run -a sh -c "openbox >/dev/null 2>&1 & sleep 1; typelingo --smoke-test"
     apt-get remove -y typelingo
-    if command -v typelingo; then echo "Package launcher still installed" >&2; exit 1; fi'
+    hash -r
+    if [[ -e /usr/bin/typelingo || -e /usr/share/typelingo/linux/typelingo.py ]] || command -v typelingo; then echo "Package launcher or payload still installed" >&2; exit 1; fi'
   docker run --rm --mount "type=bind,src=$directory,dst=/packages,readonly" fedora:44 bash -euxc '
     dnf -y install /packages/*.rpm dbus-daemon xorg-x11-server-Xvfb xorg-x11-xauth openbox shadow-utils util-linux liberation-sans-fonts
     useradd -m typelingoci
@@ -102,5 +104,6 @@ if [[ "$target" != --preview ]]; then
     runuser -u typelingoci -- env HOME=/home/typelingoci typelingo --version
     timeout 60s runuser -u typelingoci -- env HOME=/home/typelingoci XDG_RUNTIME_DIR=/home/typelingoci/runtime NO_AT_BRIDGE=0 GDK_BACKEND=x11 dbus-run-session -- xvfb-run -a sh -c "openbox >/dev/null 2>&1 & sleep 1; typelingo --smoke-test"
     dnf -y remove typelingo
-    if command -v typelingo; then echo "Package launcher still installed" >&2; exit 1; fi'
+    hash -r
+    if [[ -e /usr/bin/typelingo || -e /usr/share/typelingo/linux/typelingo.py ]] || command -v typelingo; then echo "Package launcher or payload still installed" >&2; exit 1; fi'
 fi
