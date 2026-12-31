@@ -25,7 +25,7 @@ git tag -a v1.0.0 -m "TypeLingo 1.0.0"
 git push origin v1.0.0
 ~~~
 
-Alternatively, on GitHub use Actions → **Build official release** → Run workflow, select main and enter the exact version tag. The workflow requires successful CI on that commit, creates the tag only if absent, and never moves an existing tag or replaces a release. No personal token is required.
+Alternatively, on GitHub use Actions → **Build official release** → Run workflow, select main and enter the exact version tag. The workflow requires successful CI on that commit, creates the public tag only after every artifact and test gate succeeds, and never moves an existing tag or replaces a release. No personal token is required.
 
 The matching tag triggers the official build:
 
