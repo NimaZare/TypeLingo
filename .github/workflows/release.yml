@@ -99,7 +99,7 @@ jobs:
           ./build/release.ps1 -Tag $env:RELEASE_TAG
       - name: Attest Windows assets from this exact build (public repos)
         if: ${{ github.event.repository.private == false }}
-        uses: actions/attest@c32b4b8b198b65d0bd9d63490e847ff7b53989d4 # v4.0.0
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
         with:
           subject-path: 'artifacts/release/*'
       - name: Upload Windows assets
@@ -137,7 +137,7 @@ jobs:
           bash build/linux-ci.sh "$RELEASE_TAG"
       - name: Attest Linux assets from this exact build (public repos)
         if: ${{ github.event.repository.private == false }}
-        uses: actions/attest@c32b4b8b198b65d0bd9d63490e847ff7b53989d4 # v4.0.0
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
         with:
           subject-path: 'artifacts/linux-release/*'
       - name: Upload Linux assets
@@ -185,7 +185,7 @@ jobs:
           ./build/verify-release.ps1 -Directory artifacts/release -Version $v -Scope All
       - name: Attest final SHA256SUMS.txt (public repos)
         if: ${{ github.event.repository.private == false }}
-        uses: actions/attest@c32b4b8b198b65d0bd9d63490e847ff7b53989d4 # v4.0.0
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
         with:
           subject-path: 'artifacts/release/SHA256SUMS.txt'
       - name: Publish the release from the existing tag
