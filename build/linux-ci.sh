@@ -62,8 +62,16 @@ if [[ "$target" != --preview ]]; then
   "$tmp/offline/bin/python" -m pip install --only-binary=:all: --no-deps \
     -r /usr/share/typelingo/linux/requirements-offline.txt
   export TYPELINGO_OFFLINE_PYTHON="$tmp/offline/bin/python"
-  timeout 300s typelingo --install-pack fa_en
-  timeout 300s typelingo --install-pack en_fa
+  # The release verifies real inference and exact pinned model imports. The
+  # host runner's HTTP client obtains official upstream files, avoiding
+  # ambiguity when a provider rejects the Python downloader in CI. The
+  # application independently verifies checksum and size before extraction.
+  for direction in fa_en en_fa; do
+    model="$tmp/$direction.argosmodel"
+    curl --fail --location --proto '=https' --proto-redir '=https' --retry 2 --connect-timeout 15 --max-time 240 \
+      "https://argos-net.com/v1/translate-${direction}-1_5.argosmodel" -o "$model"
+    timeout 300s typelingo --install-pack "$direction" --file "$model"
+  done
   result_en="$(timeout 100s typelingo --translate 'سلام دوست من' --direction fa_en --mode offline)"
   result_fa="$(timeout 100s typelingo --translate 'Hello, my friend.' --direction en_fa --mode offline)"
   /usr/bin/python3 - "$result_en" "$result_fa" <<'PY'

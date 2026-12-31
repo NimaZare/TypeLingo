@@ -161,7 +161,8 @@ class Offline:
                 if archive.exists() and archive.stat().st_size>total:archive.unlink()
                 offset=archive.stat().st_size if archive.exists() else 0
                 if offset<total:
-                    headers={"Range":f"bytes={offset}-"} if offset else {}
+                    headers={"User-Agent":"TypeLingo/1.0.0"}
+                    if offset:headers["Range"]=f"bytes={offset}-"
                     request=urllib.request.Request("https://argos-net.com/v1/"+self.folder(k)+".argosmodel",headers=headers)
                     with urllib.request.urlopen(request,timeout=20) as reply:
                         resumed=offset and reply.status==206
