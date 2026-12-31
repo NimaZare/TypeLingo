@@ -13,6 +13,14 @@ from core import Draft,DEFAULT
 S=NS(FOCUSED="f",EDITABLE="e",SENSITIVE="s",SHOWING="sh",VISIBLE="v",ENABLED="en",DEFUNCT="d",READ_ONLY="ro",STALE="st",ACTIVE="a")
 R=NS(ENTRY="entry",TEXT="text",TERMINAL="terminal",PASSWORD_TEXT="password",FRAME="frame",WINDOW="window",DIALOG="dialog",APPLICATION="app")
 RT=NS(LABELLED_BY="label",DESCRIBED_BY="desc")
+class TextInterface:
+    @staticmethod
+    def get_text(field,start,end):
+        field.reads+=1
+        return field.value[start:end]
+    @staticmethod
+    def get_selection(field,index):
+        return field.selection
 class Field:
     def __init__(self,name="Message",role="text",value="سلام"):
         self.name=name;self.role=role;self.value=value;self.attrs={};self.active=True;self.focused=True
@@ -36,7 +44,10 @@ class Field:
     def get_text_iface(self):return self
     def get_editable_text_iface(self):return self
     def get_character_count(self):return len(self.value)
-    def get_text(self,start,end):self.reads+=1;return self.value[start:end]
+    # PyGObject Accessible.get_text shadows the actual Text interface.
+    # Calling this zero-argument method with offsets must fail, just like GI.
+    def get_text(self):return self
+    def get_selection(self):return self
     def get_n_selections(self):return 0
     def get_caret_offset(self):return self.caret
     def set_text_contents(self,result):self.value=result;self.writes.append(result);return True
@@ -46,7 +57,7 @@ class MonitorTests(unittest.TestCase):
     def setUp(self):
         self.p=DEFAULT.copy();self.p.update(enabled=True,mode="offline")
         self.G=Mock()
-        self.m=Monitor(NS(StateType=S,Role=R,RelationType=RT),self.G,lambda:self.p,Mock(),Mock())
+        self.m=Monitor(NS(StateType=S,Role=R,RelationType=RT,Text=TextInterface),self.G,lambda:self.p,Mock(),Mock())
         self.exe=patch("monitor.os.readlink",return_value="/usr/bin/chat")
         self.exe.start()
         self.owner=patch("monitor.os.stat",return_value=NS(st_uid=os.getuid()))
@@ -54,6 +65,11 @@ class MonitorTests(unittest.TestCase):
     def tearDown(self):self.owner.stop();self.exe.stop()
     def test_named_editable_field(self):
         f=Field();self.assertEqual(self.m.read(f),"سلام");self.assertEqual(f.reads,1)
+    def test_dispatch_uses_text_interface_not_accessible_shadow(self):
+        f=Field()
+        with self.assertRaises(TypeError):f.get_text(0,4)
+        self.assertEqual(self.m.read(f),"سلام")
+        self.assertEqual(f.reads,1)
     def test_unsafe_fields_never_read(self):
         for f in (Field(name="Password"),Field(name=""),Field(role=R.PASSWORD_TEXT),Field(role=R.TERMINAL)):
             self.assertIsNone(self.m.read(f));self.assertEqual(f.reads,0)

@@ -23,6 +23,7 @@ jobs:
       actions: read
     outputs:
       tag: ${{ steps.tag.outputs.tag }}
+      commit: ${{ steps.tag.outputs.commit }}
     steps:
       - name: Check out exact source
         uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8 # v5.0.0
@@ -58,10 +59,12 @@ jobs:
             [[ "$GITHUB_REF" == "refs/tags/$tag" ]]
           fi
           echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "commit=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
   build:
     needs: prepare
     outputs:
       tag: ${{ needs.prepare.outputs.tag }}
+      commit: ${{ needs.prepare.outputs.commit }}
     runs-on: windows-2022
     timeout-minutes: 60
     permissions:
@@ -73,7 +76,7 @@ jobs:
         uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8 # v5.0.0
         with:
           fetch-depth: 0
-          ref: refs/tags/${{ needs.prepare.outputs.tag }}
+          ref: ${{ needs.prepare.outputs.commit }}
           persist-credentials: false
       - name: Set up pinned .NET SDK
         uses: actions/setup-dotnet@d4c94342e560b34958eacfc5d055d21461ed1c5d # v5.0.0
@@ -87,7 +90,10 @@ jobs:
         shell: pwsh
         env:
           RELEASE_TAG: ${{ needs.prepare.outputs.tag }}
-        run: ./build/release.ps1 -Tag $env:RELEASE_TAG
+          EXPECTED_COMMIT: ${{ needs.prepare.outputs.commit }}
+        run: |
+          if ((git rev-parse HEAD).Trim() -ne $env:EXPECTED_COMMIT) { throw "Checkout differs from validated release commit" }
+          ./build/release.ps1 -Tag $env:RELEASE_TAG
       - name: Attest Windows assets from this exact build (public repos)
         if: ${{ github.event.repository.private == false }}
         uses: actions/attest@c32b4b8b198b65d0bd9d63490e847ff7b53989d4 # v4.0.0
@@ -114,12 +120,15 @@ jobs:
         uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8 # v5.0.0
         with:
           fetch-depth: 0
-          ref: refs/tags/${{ needs.prepare.outputs.tag }}
+          ref: ${{ needs.prepare.outputs.commit }}
           persist-credentials: false
       - name: Build DEB, RPM and portable Linux packages, verify installs and local inference
         env:
           RELEASE_TAG: ${{ needs.prepare.outputs.tag }}
-        run: bash build/linux-ci.sh "$RELEASE_TAG"
+          EXPECTED_COMMIT: ${{ needs.prepare.outputs.commit }}
+        run: |
+          test "$(git rev-parse HEAD)" = "$EXPECTED_COMMIT"
+          bash build/linux-ci.sh "$RELEASE_TAG"
       - name: Attest Linux assets from this exact build (public repos)
         if: ${{ github.event.repository.private == false }}
         uses: actions/attest@c32b4b8b198b65d0bd9d63490e847ff7b53989d4 # v4.0.0
@@ -145,7 +154,7 @@ jobs:
       - name: Check out release verification scripts
         uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8 # v5.0.0
         with:
-          ref: refs/tags/${{ needs.build.outputs.tag }}
+          ref: ${{ needs.build.outputs.commit }}
           persist-credentials: false
       - name: Download Windows assets produced by this run
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
@@ -178,12 +187,15 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           RELEASE_TAG: ${{ needs.build.outputs.tag }}
+          EXPECTED_COMMIT: ${{ needs.build.outputs.commit }}
         run: |
           $ErrorActionPreference = 'Stop'
           $tag = $env:RELEASE_TAG
           if ($tag -notmatch '^v\d+\.\d+\.\d+$') { throw 'Invalid tag' }
           $v = $tag.Substring(1)
           ./build/verify-release.ps1 -Directory artifacts/release -Version $v -Scope All
+          $remoteCommit = (& gh api "repos/$env:GITHUB_REPOSITORY/commits/$tag" --jq .sha).Trim()
+          if ($LASTEXITCODE -ne 0 -or $remoteCommit -ne $env:EXPECTED_COMMIT) { throw "Release tag changed since validation" }
           $files = @(Get-ChildItem artifacts/release -File | ForEach-Object FullName)
           $notes = 'Built from this Git tag by GitHub Actions after Windows and Linux checks. Verify SHA256SUMS.txt before installation. Public-repository builds include GitHub artifact provenance attestations. Windows executables and distribution packages are unsigned. Linux requires system GTK/Python; optional offline CPU worker dependencies and model packs are separate. Review compatibility, installation and privacy documentation.'
           $args = @('release','create',$tag,'--repo',$env:GITHUB_REPOSITORY,'--verify-tag','--title',"TypeLingo $tag",'--generate-notes','--notes',$notes)

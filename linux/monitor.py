@@ -120,7 +120,10 @@ class Monitor:
             text,_=pair
             count=text.get_character_count()
             if count<0 or count>MAX_LENGTH:return self.reject("invalid-text-length")
-            value=text.get_text(0,count)
+            # PyGObject Accessible implements several interfaces. Its
+            # deprecated zero-argument Accessible.get_text shadows Text.get_text
+            # in the MRO, so dispatch explicitly to the Text interface.
+            value=self.A.Text.get_text(text,0,count)
             return value if isinstance(value,str) and len(value)==count else self.reject("inconsistent-text-count")
         except Exception as error:return self.reject("read-exception:"+type(error).__name__)
     def on_event(self,event,*_):
@@ -235,7 +238,7 @@ class Monitor:
             if text.get_n_selections()!=1:return False
             whole=self.read(field)
             if whole is None or protected(whole):return False
-            region=text.get_selection(0)
+            region=self.A.Text.get_selection(text,0)
             start,end=region.start_offset,region.end_offset
             if start<0 or end<=start or end>len(whole):return False
             selected=whole[start:end]
@@ -249,7 +252,7 @@ class Monitor:
                 now=self.valid(field)
                 if not now:return False
                 try:
-                    region=now[0].get_selection(0)
+                    region=self.A.Text.get_selection(now[0],0)
                     if (region.start_offset,region.end_offset)!=(start,end):return False
                     self.status("offline" if "Argos" in provider else "online",provider)
                     self.show_result(result,provider)
