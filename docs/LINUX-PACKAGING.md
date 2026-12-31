@@ -43,7 +43,7 @@ Use your distribution's package manager to install the system dependencies first
 | Distribution | Packages |
 |---|---|
 | Debian, Ubuntu, Mint | `python3`, `python3-gi`, `gir1.2-gtk-3.0`, `gir1.2-atspi-2.0`, `at-spi2-core`, `python3-venv` |
-| Fedora | `python3`, `python3-gobject`, `gtk3`, `at-spi2-core`, `python3-pip` |
+| Fedora | `python3`, `python3-gobject`, `gobject-introspection`, `gtk3`, `at-spi2-core`, `python3-pip` |
 | Arch | `python`, `python-gobject`, `gtk3`, `at-spi2-core` |
 
 This tarball is not an AppImage and does not bundle GTK, Python, models, or Python binary wheels. Use it directly after installing dependencies; no root privileges are needed to run TypeLingo. For source use `/usr/bin/python3 linux/typelingo.py` with the same dependencies.

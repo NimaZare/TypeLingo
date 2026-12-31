@@ -17,7 +17,7 @@ DEB_REQUIRES = (
     "python3 (>= 3.10), python3-gi, gir1.2-gtk-3.0, gir1.2-atspi-2.0, "
     "at-spi2-core, python3-venv"
 )
-RPM_REQUIRES = "python3 >= 3.10, python3-gobject, gtk3, at-spi2-core, python3-pip"
+RPM_REQUIRES = "python3 >= 3.10, python3-gobject, gobject-introspection, gtk3, at-spi2-core, python3-pip"
 
 
 def command(*args, **kwargs):
