@@ -7,7 +7,14 @@ $dest=Join-Path $env:RUNNER_TEMP "typelingo-install-$([Guid]::NewGuid())"
 $data=Join-Path $env:LOCALAPPDATA 'TypeLingo'
 $run='HKCU:\Software\Microsoft\Windows\CurrentVersion\Run'
 $uninstall='HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\{F8E721C6-B0F2-4A77-99FF-0A4C261D584E}_is1'
-if((Test-Path $data) -or (Test-Path $uninstall) -or $null -ne (Get-ItemPropertyValue -Path $run -Name TypeLingo -ErrorAction SilentlyContinue)){
+# Missing startup property is the expected clean-profile state. The provider
+# Get-ItemPropertyValue cmdlet can throw even with SilentlyContinue on Windows.
+function Get-StartupValue {
+    $key=[Microsoft.Win32.Registry]::CurrentUser.OpenSubKey('Software\Microsoft\Windows\CurrentVersion\Run')
+    if($null -eq $key){return $null}
+    try { return $key.GetValue('TypeLingo',$null) } finally { $key.Dispose() }
+}
+if((Test-Path $data) -or (Test-Path $uninstall) -or $null -ne (Get-StartupValue)){
     throw 'Unexpected existing TypeLingo data or install; refusing to touch an existing profile.'
 }
 function Run-Checked([string]$Exe,[string[]]$Arguments){
@@ -28,7 +35,7 @@ $createdData=$false
 try{
     Run-Checked $Installer $installArgs
     Assert-Install
-    if((Test-Path $data) -or $null -ne (Get-ItemPropertyValue -Path $run -Name TypeLingo -ErrorAction SilentlyContinue)){
+    if((Test-Path $data) -or $null -ne (Get-StartupValue)){
         throw 'Fresh silent setup unexpectedly created preferences or startup.'
     }
     New-Item -ItemType Directory -Path (Join-Path $data 'Models') -Force | Out-Null
@@ -46,12 +53,12 @@ try{
     Run-Checked $Installer $installArgs
     Assert-Install
     if((Get-FileHash $pref).Hash -ne $prefHash -or (Get-FileHash $marker).Hash -ne $modelHash -or
-       (Get-ItemPropertyValue -Path $run -Name TypeLingo) -ne $command){throw 'Reinstall failed to preserve user data or startup choice.'}
+       (Get-StartupValue) -ne $command){throw 'Reinstall failed to preserve user data or startup choice.'}
     $uninstaller=Get-ChildItem $dest -Filter 'unins*.exe' | Select-Object -First 1
     if($null -eq $uninstaller){throw 'Uninstaller missing.'}
     Run-Checked $uninstaller.FullName @('/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART')
     if((Test-Path (Join-Path $dest 'TypeLingo.exe')) -or (Test-Path $uninstall) -or
-       $null -ne (Get-ItemPropertyValue -Path $run -Name TypeLingo -ErrorAction SilentlyContinue) -or
+       $null -ne (Get-StartupValue) -or
        (Get-FileHash $pref).Hash -ne $prefHash -or (Get-FileHash $marker).Hash -ne $modelHash){
         throw 'Uninstall did not remove application/startup cleanly while retaining data.'
     }
@@ -59,7 +66,7 @@ try{
 } finally {
     # Remove only synthetic artifacts created inside this isolated runner profile.
     if($createdData){
-        Remove-ItemProperty -Path $run -Name TypeLingo -ErrorAction SilentlyContinue
+        if($null -ne (Get-StartupValue)){Remove-ItemProperty -Path $run -Name TypeLingo}
         if(Test-Path $data){Remove-Item $data -Recurse -Force}
     }
 }

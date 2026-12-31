@@ -19,14 +19,14 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:
-      contents: write
+      contents: read
       actions: read
     outputs:
       tag: ${{ steps.tag.outputs.tag }}
       commit: ${{ steps.tag.outputs.commit }}
     steps:
       - name: Check out exact source
-        uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8 # v5.0.0
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - name: Validate version and prepare immutable release tag
@@ -45,15 +45,14 @@ jobs:
             # Require a successful CI run on this exact main-branch commit.
             passed="$(gh api --method GET "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs" -f head_sha="$GITHUB_SHA" -f status=success --jq '[.workflow_runs[] | select(.conclusion == "success" and .head_branch == "main")] | length')"
             [[ "$passed" -gt 0 ]]
-            # A new lightweight tag points to the checked CI commit. Never move
-            # an existing tag, and never replace an already-published release.
+            # Do not create the remote tag yet. Build jobs use local tags and
+            # the publish job creates the remote tag only after all gates pass.
             if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
               echo "Release already exists" >&2; exit 1
             fi
-            if existing="$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$tag" --jq .object.sha 2>/dev/null)"; then
+            if gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$tag" >/dev/null 2>&1; then
+              existing="$(gh api "repos/$GITHUB_REPOSITORY/commits/$tag" --jq .sha)"
               [[ "$existing" == "$GITHUB_SHA" ]]
-            else
-              gh api --method POST "repos/$GITHUB_REPOSITORY/git/refs" -f ref="refs/tags/$tag" -f sha="$GITHUB_SHA" >/dev/null
             fi
           else
             [[ "$GITHUB_REF" == "refs/tags/$tag" ]]
@@ -73,7 +72,7 @@ jobs:
       attestations: write
     steps:
       - name: Check out exact release tag
-        uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8 # v5.0.0
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
           ref: ${{ needs.prepare.outputs.commit }}
@@ -93,6 +92,10 @@ jobs:
           EXPECTED_COMMIT: ${{ needs.prepare.outputs.commit }}
         run: |
           if ((git rev-parse HEAD).Trim() -ne $env:EXPECTED_COMMIT) { throw "Checkout differs from validated release commit" }
+          if (-not (git tag --list $env:RELEASE_TAG)) {
+            & git tag $env:RELEASE_TAG $env:EXPECTED_COMMIT
+            if ($LASTEXITCODE -ne 0) { throw "Local release tag failed" }
+          }
           ./build/release.ps1 -Tag $env:RELEASE_TAG
       - name: Attest Windows assets from this exact build (public repos)
         if: ${{ github.event.repository.private == false }}
@@ -117,7 +120,7 @@ jobs:
       attestations: write
     steps:
       - name: Check out exact release tag
-        uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8 # v5.0.0
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
           ref: ${{ needs.prepare.outputs.commit }}
@@ -128,6 +131,9 @@ jobs:
           EXPECTED_COMMIT: ${{ needs.prepare.outputs.commit }}
         run: |
           test "$(git rev-parse HEAD)" = "$EXPECTED_COMMIT"
+          if ! git show-ref --verify --quiet "refs/tags/$RELEASE_TAG"; then
+            git tag "$RELEASE_TAG" "$EXPECTED_COMMIT"
+          fi
           bash build/linux-ci.sh "$RELEASE_TAG"
       - name: Attest Linux assets from this exact build (public repos)
         if: ${{ github.event.repository.private == false }}
@@ -152,7 +158,7 @@ jobs:
       attestations: write
     steps:
       - name: Check out release verification scripts
-        uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8 # v5.0.0
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ needs.build.outputs.commit }}
           persist-credentials: false
@@ -194,6 +200,15 @@ jobs:
           if ($tag -notmatch '^v\d+\.\d+\.\d+$') { throw 'Invalid tag' }
           $v = $tag.Substring(1)
           ./build/verify-release.ps1 -Directory artifacts/release -Version $v -Scope All
+          # On manual dispatch, reserve the public tag only after verified assets exist.
+          $refsJson = & gh api "repos/$env:GITHUB_REPOSITORY/git/matching-refs/tags/$tag"
+          if ($LASTEXITCODE -ne 0) { throw "Unable to inspect remote tags" }
+          $tagRefs = @($refsJson | ConvertFrom-Json | Where-Object { $_.ref -ceq "refs/tags/$tag" })
+          if ($tagRefs.Count -eq 0) {
+            if ($env:GITHUB_EVENT_NAME -ne "workflow_dispatch") { throw "Release tag missing" }
+            & gh api --method POST "repos/$env:GITHUB_REPOSITORY/git/refs" -f "ref=refs/tags/$tag" -f "sha=$env:EXPECTED_COMMIT" --silent
+            if ($LASTEXITCODE -ne 0) { throw "Could not create release tag" }
+          }
           $remoteCommit = (& gh api "repos/$env:GITHUB_REPOSITORY/commits/$tag" --jq .sha).Trim()
           if ($LASTEXITCODE -ne 0 -or $remoteCommit -ne $env:EXPECTED_COMMIT) { throw "Release tag changed since validation" }
           $files = @(Get-ChildItem artifacts/release -File | ForEach-Object FullName)

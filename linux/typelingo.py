@@ -6,6 +6,7 @@ import os
 from pathlib import Path
 import sys
 import tempfile
+from urllib.error import HTTPError
 from core import VERSION, ROOT
 from engines import Offline, Translator, PACKS
 
@@ -44,7 +45,9 @@ def main(argv=None):
     if options.install_pack:
         local=Offline()
         try:local.install(options.install_pack,options.file,lambda p:print(f"\r{p:3d}%",end="",file=sys.stderr,flush=True));print("\nLanguage pack verified and installed",file=sys.stderr);return 0
-        except (Exception,KeyboardInterrupt):print("\nPack install stopped or failed; partial download can be resumed.",file=sys.stderr);return 1
+        except (Exception,KeyboardInterrupt) as ex:
+            detail=f"HTTP {ex.code}" if isinstance(ex,HTTPError) else type(ex).__name__
+            print(f"\nPack install stopped or failed ({detail}); partial download can be resumed.",file=sys.stderr);return 1
         finally:local.stop()
     try:
         if options.smoke_test:

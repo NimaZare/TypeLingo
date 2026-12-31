@@ -62,8 +62,16 @@ if [[ "$target" != --preview ]]; then
   "$tmp/offline/bin/python" -m pip install --only-binary=:all: --no-deps \
     -r /usr/share/typelingo/linux/requirements-offline.txt
   export TYPELINGO_OFFLINE_PYTHON="$tmp/offline/bin/python"
-  timeout 300s typelingo --install-pack fa_en
-  timeout 300s typelingo --install-pack en_fa
+  # The release verifies real inference and exact pinned model imports. The
+  # host runner's HTTP client obtains official upstream files, avoiding
+  # ambiguity when a provider rejects the Python downloader in CI. The
+  # application independently verifies checksum and size before extraction.
+  for direction in fa_en en_fa; do
+    model="$tmp/$direction.argosmodel"
+    curl --fail --location --proto '=https' --proto-redir '=https' --retry 2 --connect-timeout 15 --max-time 240 \
+      "https://argos-net.com/v1/translate-${direction}-1_5.argosmodel" -o "$model"
+    timeout 300s typelingo --install-pack "$direction" --file "$model"
+  done
   result_en="$(timeout 100s typelingo --translate 'سلام دوست من' --direction fa_en --mode offline)"
   result_fa="$(timeout 100s typelingo --translate 'Hello, my friend.' --direction en_fa --mode offline)"
   /usr/bin/python3 - "$result_en" "$result_fa" <<'PY'
@@ -80,7 +88,8 @@ printf 'synthetic acceptance data\n' > "$XDG_DATA_HOME/typelingo-ci-retention"
 sudo dpkg -i "$deb"
 test "$(cat "$XDG_DATA_HOME/typelingo-ci-retention")" = 'synthetic acceptance data'
 sudo apt-get remove -y typelingo
-if command -v typelingo; then echo "Package launcher still installed" >&2; exit 1; fi
+hash -r
+if [[ -e /usr/bin/typelingo || -e /usr/share/typelingo/linux/typelingo.py ]] || command -v typelingo; then echo "Package launcher or payload still installed" >&2; exit 1; fi
 test "$(cat "$XDG_DATA_HOME/typelingo-ci-retention")" = 'synthetic acceptance data'
 # Distro package installation and desktop startup on clean Debian and Fedora.
 # Their distro updates may change; a real failure blocks release publication.
@@ -94,7 +103,8 @@ if [[ "$target" != --preview ]]; then
     runuser -u typelingoci -- env HOME=/home/typelingoci typelingo --version
     timeout 60s runuser -u typelingoci -- env HOME=/home/typelingoci XDG_RUNTIME_DIR=/home/typelingoci/runtime NO_AT_BRIDGE=0 GDK_BACKEND=x11 dbus-run-session -- xvfb-run -a sh -c "openbox >/dev/null 2>&1 & sleep 1; typelingo --smoke-test"
     apt-get remove -y typelingo
-    if command -v typelingo; then echo "Package launcher still installed" >&2; exit 1; fi'
+    hash -r
+    if [[ -e /usr/bin/typelingo || -e /usr/share/typelingo/linux/typelingo.py ]] || command -v typelingo; then echo "Package launcher or payload still installed" >&2; exit 1; fi'
   docker run --rm --mount "type=bind,src=$directory,dst=/packages,readonly" fedora:44 bash -euxc '
     dnf -y install /packages/*.rpm dbus-daemon xorg-x11-server-Xvfb xorg-x11-xauth openbox shadow-utils util-linux liberation-sans-fonts
     useradd -m typelingoci
@@ -102,5 +112,6 @@ if [[ "$target" != --preview ]]; then
     runuser -u typelingoci -- env HOME=/home/typelingoci typelingo --version
     timeout 60s runuser -u typelingoci -- env HOME=/home/typelingoci XDG_RUNTIME_DIR=/home/typelingoci/runtime NO_AT_BRIDGE=0 GDK_BACKEND=x11 dbus-run-session -- xvfb-run -a sh -c "openbox >/dev/null 2>&1 & sleep 1; typelingo --smoke-test"
     dnf -y remove typelingo
-    if command -v typelingo; then echo "Package launcher still installed" >&2; exit 1; fi'
+    hash -r
+    if [[ -e /usr/bin/typelingo || -e /usr/share/typelingo/linux/typelingo.py ]] || command -v typelingo; then echo "Package launcher or payload still installed" >&2; exit 1; fi'
 fi
