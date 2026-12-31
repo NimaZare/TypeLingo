@@ -1,0 +1,1 @@
+The four local vector illustrations are included as editable source for the corresponding PNG assets. Platform marks are informational identifiers; Windows and Apple/macOS are trademarks of their respective owners. Linux is represented by an original compact penguin illustration. No endorsement or availability of unreleased builds is implied.

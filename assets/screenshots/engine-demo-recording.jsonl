@@ -1,0 +1,76 @@
+{"t": 0.0, "kind": "start", "adapter": "Synthetic field adapter (not desktop UI)", "delay": 1000, "direction": "fa_en", "mode": "online"}
+{"t": 0.072, "kind": "input", "text": "س"}
+{"t": 0.072, "kind": "monitor", "status": "typing", "provider": ""}
+{"t": 0.142, "kind": "input", "text": "سل"}
+{"t": 0.142, "kind": "monitor", "status": "typing", "provider": ""}
+{"t": 0.221, "kind": "input", "text": "سلا"}
+{"t": 0.221, "kind": "monitor", "status": "typing", "provider": ""}
+{"t": 0.319, "kind": "input", "text": "سلام"}
+{"t": 0.319, "kind": "monitor", "status": "typing", "provider": ""}
+{"t": 0.366, "kind": "input", "text": "سلام،"}
+{"t": 0.37, "kind": "monitor", "status": "typing", "provider": ""}
+{"t": 0.436, "kind": "input", "text": "سلام، "}
+{"t": 0.436, "kind": "monitor", "status": "typing", "provider": ""}
+{"t": 0.506, "kind": "input", "text": "سلام، ا"}
+{"t": 0.507, "kind": "monitor", "status": "typing", "provider": ""}
+{"t": 0.577, "kind": "input", "text": "سلام، ام"}
+{"t": 0.577, "kind": "monitor", "status": "typing", "provider": ""}
+{"t": 0.647, "kind": "input", "text": "سلام، امی"}
+{"t": 0.647, "kind": "monitor", "status": "typing", "provider": ""}
+{"t": 0.718, "kind": "input", "text": "سلام، امید"}
+{"t": 0.718, "kind": "monitor", "status": "typing", "provider": ""}
+{"t": 0.788, "kind": "input", "text": "سلام، امیدو"}
+{"t": 0.788, "kind": "monitor", "status": "typing", "provider": ""}
+{"t": 0.858, "kind": "input", "text": "سلام، امیدوا"}
+{"t": 0.858, "kind": "monitor", "status": "typing", "provider": ""}
+{"t": 0.928, "kind": "input", "text": "سلام، امیدوار"}
+{"t": 0.928, "kind": "monitor", "status": "typing", "provider": ""}
+{"t": 0.998, "kind": "input", "text": "سلام، امیدوارم"}
+{"t": 0.999, "kind": "monitor", "status": "typing", "provider": ""}
+{"t": 1.068, "kind": "input", "text": "سلام، امیدوارم "}
+{"t": 1.069, "kind": "monitor", "status": "typing", "provider": ""}
+{"t": 1.139, "kind": "input", "text": "سلام، امیدوارم ر"}
+{"t": 1.139, "kind": "monitor", "status": "typing", "provider": ""}
+{"t": 1.212, "kind": "input", "text": "سلام، امیدوارم رو"}
+{"t": 1.214, "kind": "monitor", "status": "typing", "provider": ""}
+{"t": 1.283, "kind": "input", "text": "سلام، امیدوارم روز"}
+{"t": 1.283, "kind": "monitor", "status": "typing", "provider": ""}
+{"t": 1.354, "kind": "input", "text": "سلام، امیدوارم روز "}
+{"t": 1.354, "kind": "monitor", "status": "typing", "provider": ""}
+{"t": 1.424, "kind": "input", "text": "سلام، امیدوارم روز خ"}
+{"t": 1.424, "kind": "monitor", "status": "typing", "provider": ""}
+{"t": 1.495, "kind": "input", "text": "سلام، امیدوارم روز خو"}
+{"t": 1.495, "kind": "monitor", "status": "typing", "provider": ""}
+{"t": 1.567, "kind": "input", "text": "سلام، امیدوارم روز خوب"}
+{"t": 1.567, "kind": "monitor", "status": "typing", "provider": ""}
+{"t": 1.638, "kind": "input", "text": "سلام، امیدوارم روز خوبی"}
+{"t": 1.638, "kind": "monitor", "status": "typing", "provider": ""}
+{"t": 1.708, "kind": "input", "text": "سلام، امیدوارم روز خوبی "}
+{"t": 1.708, "kind": "monitor", "status": "typing", "provider": ""}
+{"t": 1.778, "kind": "input", "text": "سلام، امیدوارم روز خوبی د"}
+{"t": 1.779, "kind": "monitor", "status": "typing", "provider": ""}
+{"t": 1.849, "kind": "input", "text": "سلام، امیدوارم روز خوبی دا"}
+{"t": 1.849, "kind": "monitor", "status": "typing", "provider": ""}
+{"t": 1.919, "kind": "input", "text": "سلام، امیدوارم روز خوبی داش"}
+{"t": 1.919, "kind": "monitor", "status": "typing", "provider": ""}
+{"t": 1.989, "kind": "input", "text": "سلام، امیدوارم روز خوبی داشت"}
+{"t": 1.989, "kind": "monitor", "status": "typing", "provider": ""}
+{"t": 2.059, "kind": "input", "text": "سلام، امیدوارم روز خوبی داشته"}
+{"t": 2.06, "kind": "monitor", "status": "typing", "provider": ""}
+{"t": 2.129, "kind": "input", "text": "سلام، امیدوارم روز خوبی داشته "}
+{"t": 2.13, "kind": "monitor", "status": "typing", "provider": ""}
+{"t": 2.2, "kind": "input", "text": "سلام، امیدوارم روز خوبی داشته ب"}
+{"t": 2.2, "kind": "monitor", "status": "typing", "provider": ""}
+{"t": 2.27, "kind": "input", "text": "سلام، امیدوارم روز خوبی داشته با"}
+{"t": 2.27, "kind": "monitor", "status": "typing", "provider": ""}
+{"t": 2.342, "kind": "input", "text": "سلام، امیدوارم روز خوبی داشته باش"}
+{"t": 2.35, "kind": "monitor", "status": "typing", "provider": ""}
+{"t": 2.412, "kind": "input", "text": "سلام، امیدوارم روز خوبی داشته باشی"}
+{"t": 2.412, "kind": "monitor", "status": "typing", "provider": ""}
+{"t": 2.482, "kind": "input", "text": "سلام، امیدوارم روز خوبی داشته باشی."}
+{"t": 2.482, "kind": "monitor", "status": "typing", "provider": ""}
+{"t": 3.507, "kind": "monitor", "status": "working", "provider": ""}
+{"t": 5.591, "kind": "replace", "text": "Hello, I hope you have a good day."}
+{"t": 5.591, "kind": "caret", "at": 34, "length": 34}
+{"t": 5.591, "kind": "monitor", "status": "online", "provider": "Google Translate"}
+{"t": 5.641, "kind": "end", "outcome": "online"}

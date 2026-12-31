@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
+<defs><linearGradient id="body" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#3b495e"/><stop offset="1" stop-color="#0a1324"/></linearGradient><linearGradient id="feet" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#ffdb64"/><stop offset="1" stop-color="#e89927"/></linearGradient></defs>
+<!-- Original compact penguin emblem for the Linux platform. -->
+<ellipse cx="64" cy="119" rx="44" ry="5" fill="#000" opacity=".13"/>
+<path d="M64 9 C44 9 34 25 34 44 C34 50 31 57 27 64 C17 77 13 92 23 100 C29 104 33 97 36 92 C38 111 49 116 64 116 C80 116 91 111 93 92 C96 97 100 104 106 100 C116 92 111 77 101 64 C97 57 94 50 94 44 C94 25 84 9 64 9Z" fill="url(#body)" stroke="#6b7d99" stroke-width="1.7"/>
+<ellipse cx="64" cy="80" rx="28" ry="32" fill="#f3f7fc"/>
+<ellipse cx="52" cy="38" rx="13" ry="17" fill="#fff"/><ellipse cx="76" cy="38" rx="13" ry="17" fill="#fff"/>
+<ellipse cx="55" cy="40" rx="5" ry="7" fill="#182437"/><ellipse cx="73" cy="40" rx="5" ry="7" fill="#182437"/>
+<path d="M49 52 Q64 42 79 52 Q76 65 64 66 Q52 65 49 52Z" fill="url(#feet)" stroke="#b67b22" stroke-width="1.5"/>
+<path d="M28 99 C25 94 35 91 41 95 L52 104 C57 113 49 119 32 119 L21 117 C14 113 19 104 28 99Z M100 99 C103 94 93 91 87 95 L76 104 C71 113 79 119 96 119 L107 117 C114 113 109 104 100 99Z" fill="url(#feet)" stroke="#b67b22" stroke-width="1.5"/>
+</svg>

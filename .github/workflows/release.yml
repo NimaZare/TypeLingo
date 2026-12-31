@@ -1,0 +1,193 @@
+name: Build official release
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: 'Version tag matching the application source (e.g. v1.0.0)'
+        required: true
+        type: string
+        default: 'v1.0.0'
+permissions:
+  contents: read
+concurrency:
+  group: release-${{ inputs.release_tag || github.ref_name }}
+  cancel-in-progress: false
+jobs:
+  prepare:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write
+      actions: read
+    outputs:
+      tag: ${{ steps.tag.outputs.tag }}
+    steps:
+      - name: Check out exact source
+        uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8 # v5.0.0
+        with:
+          persist-credentials: false
+      - name: Validate version and prepare immutable release tag
+        id: tag
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          MANUAL_TAG: ${{ inputs.release_tag }}
+        run: |
+          set -euo pipefail
+          version="$(python3 -c 'import xml.etree.ElementTree as E; print(E.parse("src/TypeLingo.App/TypeLingo.csproj").findtext(".//Version"))')"
+          tag="v$version"
+          [[ "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          if [[ "$GITHUB_EVENT_NAME" == workflow_dispatch ]]; then
+            [[ "$GITHUB_REF" == refs/heads/main && "$MANUAL_TAG" == "$tag" ]]
+            # Require a successful CI run on this exact main-branch commit.
+            passed="$(gh api --method GET "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs" -f head_sha="$GITHUB_SHA" -f status=success --jq '[.workflow_runs[] | select(.conclusion == "success" and .head_branch == "main")] | length')"
+            [[ "$passed" -gt 0 ]]
+            # A new lightweight tag points to the checked CI commit. Never move
+            # an existing tag, and never replace an already-published release.
+            if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+              echo "Release already exists" >&2; exit 1
+            fi
+            if existing="$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$tag" --jq .object.sha 2>/dev/null)"; then
+              [[ "$existing" == "$GITHUB_SHA" ]]
+            else
+              gh api --method POST "repos/$GITHUB_REPOSITORY/git/refs" -f ref="refs/tags/$tag" -f sha="$GITHUB_SHA" >/dev/null
+            fi
+          else
+            [[ "$GITHUB_REF" == "refs/tags/$tag" ]]
+          fi
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+  build:
+    needs: prepare
+    outputs:
+      tag: ${{ needs.prepare.outputs.tag }}
+    runs-on: windows-2022
+    timeout-minutes: 60
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+    steps:
+      - name: Check out exact release tag
+        uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8 # v5.0.0
+        with:
+          fetch-depth: 0
+          ref: refs/tags/${{ needs.prepare.outputs.tag }}
+          persist-credentials: false
+      - name: Set up pinned .NET SDK
+        uses: actions/setup-dotnet@d4c94342e560b34958eacfc5d055d21461ed1c5d # v5.0.0
+        with:
+          global-json-file: global.json
+      - name: Set up Python
+        uses: actions/setup-python@e797f83bcb11b83ae66e0230d6156d7c80228e7c # v6.0.0
+        with:
+          python-version: '3.11.9'
+      - name: Build, test, install-smoke-test and checksum Windows assets
+        shell: pwsh
+        env:
+          RELEASE_TAG: ${{ needs.prepare.outputs.tag }}
+        run: ./build/release.ps1 -Tag $env:RELEASE_TAG
+      - name: Attest Windows assets from this exact build (public repos)
+        if: ${{ github.event.repository.private == false }}
+        uses: actions/attest@c32b4b8b198b65d0bd9d63490e847ff7b53989d4 # v4.0.0
+        with:
+          subject-path: 'artifacts/release/*'
+      - name: Upload Windows assets
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: typelingo-release-windows
+          path: artifacts/release/*
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 14
+  build-linux:
+    needs: prepare
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+    steps:
+      - name: Check out exact release tag
+        uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8 # v5.0.0
+        with:
+          fetch-depth: 0
+          ref: refs/tags/${{ needs.prepare.outputs.tag }}
+          persist-credentials: false
+      - name: Build DEB, RPM and portable Linux packages, verify installs and local inference
+        env:
+          RELEASE_TAG: ${{ needs.prepare.outputs.tag }}
+        run: bash build/linux-ci.sh "$RELEASE_TAG"
+      - name: Attest Linux assets from this exact build (public repos)
+        if: ${{ github.event.repository.private == false }}
+        uses: actions/attest@c32b4b8b198b65d0bd9d63490e847ff7b53989d4 # v4.0.0
+        with:
+          subject-path: 'artifacts/linux-release/*'
+      - name: Upload Linux assets
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: typelingo-release-linux
+          path: artifacts/linux-release/*
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 14
+  publish:
+    needs: [build, build-linux]
+    runs-on: windows-2022
+    timeout-minutes: 15
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+    steps:
+      - name: Check out release verification scripts
+        uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8 # v5.0.0
+        with:
+          ref: refs/tags/${{ needs.build.outputs.tag }}
+          persist-credentials: false
+      - name: Download Windows assets produced by this run
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: typelingo-release-windows
+          path: artifacts/windows
+      - name: Download Linux assets produced by this run
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: typelingo-release-linux
+          path: artifacts/linux
+      - name: Verify release files and assemble one verified manifest
+        shell: pwsh
+        env:
+          RELEASE_TAG: ${{ needs.build.outputs.tag }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $tag = $env:RELEASE_TAG
+          if ($tag -notmatch '^v\d+\.\d+\.\d+$') { throw 'Invalid tag' }
+          $v = $tag.Substring(1)
+          ./build/assemble-release.ps1 -WindowsDirectory artifacts/windows -LinuxDirectory artifacts/linux -OutputDirectory artifacts/release -Version $v
+          ./build/verify-release.ps1 -Directory artifacts/release -Version $v -Scope All
+      - name: Attest final SHA256SUMS.txt (public repos)
+        if: ${{ github.event.repository.private == false }}
+        uses: actions/attest@c32b4b8b198b65d0bd9d63490e847ff7b53989d4 # v4.0.0
+        with:
+          subject-path: 'artifacts/release/SHA256SUMS.txt'
+      - name: Publish the release from the existing tag
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ needs.build.outputs.tag }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $tag = $env:RELEASE_TAG
+          if ($tag -notmatch '^v\d+\.\d+\.\d+$') { throw 'Invalid tag' }
+          $v = $tag.Substring(1)
+          ./build/verify-release.ps1 -Directory artifacts/release -Version $v -Scope All
+          $files = @(Get-ChildItem artifacts/release -File | ForEach-Object FullName)
+          $notes = 'Built from this Git tag by GitHub Actions after Windows and Linux checks. Verify SHA256SUMS.txt before installation. Public-repository builds include GitHub artifact provenance attestations. Windows executables and distribution packages are unsigned. Linux requires system GTK/Python; optional offline CPU worker dependencies and model packs are separate. Review compatibility, installation and privacy documentation.'
+          $args = @('release','create',$tag,'--repo',$env:GITHUB_REPOSITORY,'--verify-tag','--title',"TypeLingo $tag",'--generate-notes','--notes',$notes)
+          if ($v.StartsWith('0.')) { $args += @('--prerelease','--latest=false') }
+          $args += $files
+          & gh @args
+          if ($LASTEXITCODE -ne 0) { throw 'GitHub release publish failed; existing releases are never overwritten by this workflow.' }

@@ -1,0 +1,4 @@
+The Windows offline component includes CPython 3.11.9 (PSF), SentencePiece 0.2.1 (Apache-2.0),
+CTranslate2 4.6.0 (MIT), NumPy 1.26.4 (BSD), PyYAML 6.0.2 (MIT), setuptools 75.8.0 (MIT)
+and the Visual C++ runtime (Microsoft). See runtime/LICENSE.txt, distribution metadata and bundled notices.
+Model sources and data credits are in the Argos packages, installed separately from https://argos-net.com/v1/.

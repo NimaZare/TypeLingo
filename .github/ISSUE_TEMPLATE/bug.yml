@@ -1,0 +1,33 @@
+name: Bug report
+description: Report a reproducible issue using synthetic text only
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: "Do not include private text, credentials, personal screenshots or model files. Security vulnerabilities should be reported privately (see SECURITY.md)."
+  - type: input
+    id: version
+    attributes:
+      label: TypeLingo version, OS build or Linux distro/desktop/session
+      placeholder: "1.0.0, Windows 11 build or Linux distro/session ..."
+    validations:
+      required: true
+  - type: input
+    id: app
+    attributes:
+      label: Application/browser, mode and provider
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps with synthetic data
+    validations:
+      required: true
+  - type: textarea
+    id: behavior
+    attributes:
+      label: Expected versus observed behavior
+    validations:
+      required: true

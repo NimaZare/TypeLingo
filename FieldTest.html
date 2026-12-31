@@ -1,0 +1,34 @@
+<!doctype html><html lang="fa" dir="rtl"><meta charset="utf-8">
+<title>TypeLingo • تست محلی مکث</title>
+<style>body{background:#101c38;color:#eaf6ff;margin:5vh auto;font:18px/1.9 Tahoma;max-width:670px;padding:18px}h1{color:#95dfff}label{display:block;margin:20px 0}textarea,input{box-sizing:border-box;border-radius:12px;padding:14px;font:inherit;width:100%;color:white;background:#20355b;border:1px solid #6788c8}p{color:#b4cff8}*:focus{outline:2px solid #92dfff}</style>
+<h1>TypeLingo • تست محلی</h1>
+<p>برای نخستین استفاده آنلاین، تأیید یک‌باره را انجام دهید؛ سپس دکمهٔ اصلی ترجمه را روشن کنید. Chrome، Firefox و Edge به‌صورت خودکار فعال هستند، مگر در استثناها. فقط از متن ساختگی استفاده کنید. خود صفحه چیزی ارسال نمی‌کند. در حالت خودکار برنامه متن کادر را برای گوگل و در صورت خطا برای MyMemory می‌فرستد.</p>
+<label>۱. جهت فارسی به انگلیسی را انتخاب کنید. در کادر زیر «سلام دوست من» بنویسید و بدون زدن هیچ کلیدی مکث کنید. بدون کلیک، متن دیگری اضافه کنید. نشانگر باید در انتهای متن باشد. پس از ترجمه با Ctrl+Shift+F9 متن را بازگردانید.
+<textarea id="message" rows="2"></textarea></label>
+<label>۲. برای لغو مکث، هنگام تایپ در کادر بالا سریع به این کادر بروید.
+<input id="note" type="text"></label>
+<label>۳. رمز آزمایشی • نباید مکث ثبت شود.
+<input id="password" type="password" autocomplete="off"></label>
+<label>۴. کد آزمایشی • در صورت نمایش شناسه یا برچسب قابل تشخیص به ویندوز فیلتر می‌شود.
+<input id="otp" type="text" autocomplete="off"></label>
+<label>۵. فقط خواندنی
+<input type="text" value="TypeLingo" readonly></label>
+<label for="contact">۷. Email / ایمیل آزمایشی (کادر بدون شناسهٔ حساس؛ باید با برچسب محافظت شود.)</label>
+<input id="contact" type="email" autocomplete="off">
+<label for="contact2">۸. شماره تلفن آزمایشی (باید با شناسه یا برچسب محافظت شود.)</label>
+<input id="contact2" type="tel" autocomplete="off">
+<h2>آزمون سازگاری و حفاظت 0.8.0</h2>
+<p>کادر محتوای قابل‌ویرایش: اگر جایگزینی مستقیم ممکن نبود، متن را انتخاب کنید و Ctrl+Shift+F10 را بزنید؛ کادر اصلی نباید تغییر کند.</p>
+<div id="message-composer" role="textbox" aria-label="Message composer" contenteditable="true" style="min-height:70px;padding:14px;border:1px solid #6788c8;border-radius:12px;background:#20355b">سلام دوست من</div>
+<p>کادر بدون نام و شناسه معنی‌دار باید بدون تغییر بماند:</p>
+<input id="field_123" type="text" placeholder=" ">
+<p>در کادر متن عادی نمونه‌های ساختگی را جداگانه تایپ و پاک کنید. لینک https://example.org، ایمیل test@example.com، @example، شماره ۱۲۳۴۵۶، رمز: نمونه، یا کد console.log('hello') را با یک جمله فارسی امتحان کنید؛ کل متن محافظت‌شده باید بدون تغییر بماند.</p>
+<label>متن آزمایشی<textarea id="message-check" aria-label="Message" rows="4"></textarea></label>
+<p>یک متن ساختگی را در حافظه Clipboard کپی کنید و سپس ترجمه خودکار و Undo را در کادر دیگر بررسی کنید؛ متن Clipboard باید عوض نشود.</p>
+<p>آزمون حفظ ویرایش: خروجی انگلیسی را عمداً تغییر دهید (مثلاً با عبارت Hi, my dear friend!). سپس عبارت فارسی جدیدی به انتها اضافه کنید. بخش انگلیسی اصلاح‌شده باید بدون تغییر بماند. Ctrl+Shift+F9 باید متن قبل از ترجمهٔ اخیر را برگرداند.</p>
+<label>۶. کادر چندخطی با جهت خودکار برای بررسی نشانگر و ادامه تایپ؛ در هر دو جهت ترجمه امتحان کنید.
+<textarea id="multilineMessage" dir="auto" rows="4"></textarea></label>
+<p>نشانگر کنار ساعت: هنگام تایپ نارنجی، هنگام مکث سبز، هنگام پردازش طولانی نارنجی و سپس برای ترجمه آنلاین سبز یا آفلاین آبی باشد.</p>
+<p>برای آزمایش خطا، حالت آنلاین را انتخاب و اتصال را قطع کنید، در کادر معمولی تایپ کنید و تا پایان درخواست صبر کنید. آیکن قرمز باید بدون اعلان باقی بماند. اتصال را برقرار کنید و با تایپ متن جدید دوباره امتحان کنید.</p>
+<p>آزمون آفلاین • بستهٔ جهت موردنظر را نصب کنید، حالت آفلاین را انتخاب کنید و بدون اینترنت دوباره تایپ کنید.</p>
+</html>

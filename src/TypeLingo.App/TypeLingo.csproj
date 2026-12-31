@@ -1,0 +1,33 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+    <UseWPF>true</UseWPF>
+    <UseWindowsForms>true</UseWindowsForms>
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <PlatformTarget>x64</PlatformTarget>
+    <AssemblyName>TypeLingo</AssemblyName>
+    <RootNamespace>TypeLingo</RootNamespace>
+    <Version>1.0.0</Version>
+    <RuntimeFrameworkVersion>10.0.16</RuntimeFrameworkVersion>
+    <ApplicationIcon>TypeLingo.ico</ApplicationIcon>
+    <Authors>Nima Zare</Authors>
+    <Description>Think in your language. Type in any language.</Description>
+    <Nullable>enable</Nullable>
+    <Deterministic>true</Deterministic>
+    <ContinuousIntegrationBuild Condition="'$(GITHUB_ACTIONS)' == 'true'">true</ContinuousIntegrationBuild>
+    <TypeLingoRepository Condition="'$(TypeLingoRepository)' == '' and '$(GITHUB_REPOSITORY)' != ''">https://github.com/$(GITHUB_REPOSITORY)</TypeLingoRepository>
+    <TypeLingoCommit Condition="'$(TypeLingoCommit)' == ''">$(GITHUB_SHA)</TypeLingoCommit>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- Logical source modules share one assembly to preserve the proven partial
+         WPF/controller and core integration during the packaging milestone. -->
+    <Compile Include="../TypeLingo.Core/*.cs;../TypeLingo.Windows/*.cs;../TypeLingo.Translation/*.cs;../TypeLingo.Offline/*.cs;../TypeLingo.Infrastructure/*.cs"/>
+    <Resource Include="Assets/*.png;Assets/*.ttf"/>
+    <Content Include="../../engine/worker.py;../../engine/NOTICE*;../../engine/checksums.txt" Link="engine/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest"/>
+    <Content Include="../../engine/runtime/**/*" Link="engine/runtime/%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest"/>
+    <AssemblyMetadata Include="TypeLingoRepository" Value="$(TypeLingoRepository)"/>
+    <AssemblyMetadata Include="TypeLingoCommit" Value="$(TypeLingoCommit)"/>
+  </ItemGroup>
+</Project>

@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
+<defs><linearGradient id="metal" x1="0" y1="0" x2=".8" y2="1"><stop stop-color="#eff9ff"/><stop offset=".6" stop-color="#b3c8e6"/><stop offset="1" stop-color="#8199bd"/></linearGradient></defs>
+<!-- Apple-shaped platform mark, drawn as a local vector for the informational OS card. -->
+<g fill="url(#metal)" stroke="#91a8c8" stroke-width="1.2">
+<path d="M66 30 C66 18 74 9 88 7 C88 20 79 29 66 30Z"/>
+<path d="M65 39 C55 39 48 31 36 34 C15 39 13 65 21 86 C26 101 37 118 47 118 C54 118 58 113 66 113 C74 113 77 118 84 118 C94 118 105 101 110 89 C91 80 89 58 107 47 C100 36 88 31 77 36 C72 38 69 39 65 39Z"/>
+</g></svg>
