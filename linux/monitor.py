@@ -14,6 +14,9 @@ class Monitor:
         self.listener=None;self.registered=[]
         self.focus=None;self.draft=None;self.timer=0;self.cancel=None;self.writing=None
         self.screen_locked=False
+        # A diagnostic callback is installed only by the explicit synthetic smoke test.
+        # Messages are fixed reason codes; no accessible names, values, or drafts.
+        self.diagnostic=None
     def start(self):
         if self.listener:return True
         try:
@@ -40,72 +43,93 @@ class Monitor:
     def set_locked(self,locked):
         self.screen_locked=bool(locked)
         if locked:self.reset()
+    def trace(self,reason):
+        if self.diagnostic is not None:self.diagnostic(reason)
+    def reject(self,reason):
+        self.trace("reject:"+reason)
+        return None
     def valid(self,field):
         """Prove eligibility and active/focused state without reading text."""
-        if not self.prefs()["enabled"] or self.screen_locked or field is None:return None
+        if not self.prefs()["enabled"] or self.screen_locked or field is None:return self.reject("disabled-locked-no-field")
         try:
+            stage="clear-cache"
             field.clear_cache()
+            stage="process-id"
             pid=field.get_process_id()
-            if pid<=0 or pid==os.getpid():return None
-            if os.stat(f"/proc/{pid}").st_uid!=os.getuid():return None
+            if pid<=0 or pid==os.getpid():return self.reject("same-or-invalid-pid")
+            stage="proc-owner"
+            if os.stat(f"/proc/{pid}").st_uid!=os.getuid():return self.reject("foreign-user")
+            stage="proc-executable"
             exe=Path(os.readlink(f"/proc/{pid}/exe")).name.lower()
+            stage="application"
             app=field.get_application()
             appname=app.get_name().strip().lower()
-            if not exe or not appname:return None
+            if not exe or not appname:return self.reject("empty-app-identity")
             exclusions=self.prefs()["excluded"]
-            if exe in exclusions or appname in exclusions:return None
+            if exe in exclusions or appname in exclusions:return self.reject("app-excluded")
+            stage="role"
             role=field.get_role()
-            if role not in (self.A.Role.ENTRY,self.A.Role.TEXT):return None
+            if role not in (self.A.Role.ENTRY,self.A.Role.TEXT):return self.reject("not-entry-or-text")
+            stage="states"
             states=field.get_state_set();st=self.A.StateType
-            if not all(states.contains(x) for x in (st.FOCUSED,st.EDITABLE,st.SENSITIVE,st.SHOWING,st.VISIBLE,st.ENABLED)):return None
-            if any(states.contains(x) for x in (st.DEFUNCT,st.READ_ONLY,st.STALE)):return None
+            missing=[name for name in ("FOCUSED","EDITABLE","SENSITIVE","SHOWING","VISIBLE","ENABLED") if not states.contains(getattr(st,name))]
+            if missing:return self.reject("missing-state:"+",".join(missing))
+            if any(states.contains(x) for x in (st.DEFUNCT,st.READ_ONLY,st.STALE)):return self.reject("defunct-readonly-stale")
+            stage="metadata"
             attributes=field.get_attributes()
-            if not isinstance(attributes,dict):return None
+            if not isinstance(attributes,dict):return self.reject("metadata-not-dict")
             name=(field.get_name() or "")+"\n"+(field.get_description() or "")
             identifiable=bool(name.strip())
-            if not metadata_safe(name,attributes,exe) or not metadata_safe(appname,{},appname):return None
+            if not metadata_safe(name,attributes,exe) or not metadata_safe(appname,{},appname):return self.reject("sensitive-metadata-or-app")
             # Label relations may expose a password/phone/address descriptor
             # not present in the editable object's own metadata.
+            stage="label-relations"
             for relation in field.get_relation_set():
                 if relation.get_relation_type() in (self.A.RelationType.LABELLED_BY,self.A.RelationType.DESCRIBED_BY):
                     for i in range(min(relation.get_n_targets(),12)):
                         item=relation.get_target(i)
                         label=item.get_name() or ""
-                        if not metadata_safe(label,{},exe):return None
+                        if not metadata_safe(label,{},exe):return self.reject("sensitive-label")
                         identifiable|=bool(label.strip())
-            if not identifiable:return None
+            if not identifiable:return self.reject("unnamed-field")
+            stage="ancestry"
             node=field
             active=False
             for _ in range(32):
                 if node is None:break
                 node.clear_cache()
                 r=node.get_role()
-                if r in (self.A.Role.TERMINAL,self.A.Role.PASSWORD_TEXT):return None
+                if r in (self.A.Role.TERMINAL,self.A.Role.PASSWORD_TEXT):return self.reject("sensitive-ancestor")
                 if r in (self.A.Role.FRAME,self.A.Role.WINDOW,self.A.Role.DIALOG):
                     if node.get_state_set().contains(st.ACTIVE):active=True
                 if r==self.A.Role.APPLICATION:break
                 node=node.get_parent()
-            if not active:return None
+            if not active:return self.reject("no-active-window")
+            stage="interfaces"
             text=field.get_text_iface()
             edit=field.get_editable_text_iface()
-            if text is None or edit is None:return None
+            if text is None or edit is None:return self.reject("missing-interfaces")
+            self.trace("eligible-field")
             return text,edit
-        except Exception:
-            return None
+        except Exception as error:
+            return self.reject("exception:"+stage+":"+type(error).__name__)
     def read(self,field):
         pair=self.valid(field)
         if pair is None:return None
         try:
             text,_=pair
             count=text.get_character_count()
-            if count<0 or count>MAX_LENGTH:return None
+            if count<0 or count>MAX_LENGTH:return self.reject("invalid-text-length")
             value=text.get_text(0,count)
-            return value if isinstance(value,str) and len(value)==count else None
-        except Exception:return None
+            return value if isinstance(value,str) and len(value)==count else self.reject("inconsistent-text-count")
+        except Exception as error:return self.reject("read-exception:"+type(error).__name__)
     def on_event(self,event,*_):
         # Intentionally never inspect event.any_data (which can contain text).
         try:
             kind=event.type.lower();src=event.source
+            if self.diagnostic is not None:
+                event_kind=next((k for k in self.EVENTS if kind.startswith(k)),"other")
+                self.trace("event:"+event_kind)
             if not self.prefs()["enabled"]:return
             if kind.startswith("window:"):
                 self.reset();return
@@ -126,19 +150,20 @@ class Monitor:
             self.reset(keep_focus=True)
             if self.writing is None:self.status("typing","")
             self.timer=self.G.timeout_add(self.prefs()["delay"],self.on_pause)
-        except Exception:self.reset()
+        except Exception as error:self.trace("event-exception:"+type(error).__name__);self.reset()
     def on_pause(self):
         self.timer=0
+        self.trace("pause")
         field=self.focus
         current=self.read(field)
         if current is None:self.reset();return False
         if self.writing is not None and current==self.writing:
-            self.writing=None;return False
+            self.writing=None;self.trace("own-write");return False
         self.writing=None
-        if protected(current):self.draft.clear();self.status("ready","");return False
-        if self.draft is None:return False
+        if protected(current):self.trace("protected-draft");self.draft.clear();self.status("ready","");return False
+        if self.draft is None:self.trace("no-draft");return False
         plan=self.draft.plan(current)
-        if plan is None:self.status("ready","");return False
+        if plan is None:self.trace("no-translation-plan");self.status("ready","");return False
         snapshot=self.prefs().copy()
         # If selected text exists or the cursor is not at the end, keep the
         # user's ongoing editing untouched. Explicit selection is separate.
@@ -147,11 +172,11 @@ class Monitor:
         try:
             text=pair[0]
             if text.get_n_selections()>0 or text.get_caret_offset()!=len(current):
-                self.status("ready","");return False
-        except Exception:return False
+                self.trace("selection-or-caret-not-end");self.status("ready","");return False
+        except Exception as error:self.trace("caret-read-exception:"+type(error).__name__);return False
         cancel=threading.Event()
         self.cancel=cancel
-        self.status("working","")
+        self.trace("translation-dispatched");self.status("working","")
         def task():
             try: result,provider=self.translate.execute(plan,snapshot,lambda:not cancel.is_set())
             except Exception:
@@ -160,26 +185,27 @@ class Monitor:
         threading.Thread(target=task,daemon=True).start()
         return False
     def failed(self,cancel):
+        self.trace("translation-failed")
         if not cancel.is_set() and self.cancel is cancel:
             self.cancel=None;self.status("error","")
         return False
     def apply(self,field,original,plan,result,provider,cancel):
-        if cancel.is_set() or self.cancel is not cancel or field!=self.focus:return False
+        if cancel.is_set() or self.cancel is not cancel or field!=self.focus:self.trace("apply-stale");return False
         self.cancel=None
-        if self.read(field)!=original:return False
+        if self.read(field)!=original:self.trace("apply-value-changed");return False
         pair=self.valid(field)
         if pair is None:return False
         text,edit=pair
         try:
-            if text.get_n_selections()>0 or text.get_caret_offset()!=len(original):return False
+            if text.get_n_selections()>0 or text.get_caret_offset()!=len(original):self.trace("apply-caret-or-selection-changed");return False
             if result!=original:
                 self.writing=result # queued follow-on events will skip this value.
                 if not edit.set_text_contents(result):raise RuntimeError("Field rejected replacement")
                 self.draft.commit(plan,result)
                 if not text.set_caret_offset(len(result)):raise RuntimeError("Caret move rejected")
             else:self.draft.commit(plan,result)
-            self.status("offline" if "Argos" in provider else "online",provider)
-        except Exception:self.status("error","")
+            self.trace("replacement-completed");self.status("offline" if "Argos" in provider else "online",provider)
+        except Exception as error:self.trace("apply-exception:"+type(error).__name__);self.status("error","")
         return False
     def undo(self):
         field=self.focus

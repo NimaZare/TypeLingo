@@ -25,6 +25,7 @@ def run_smoke(app,Gtk,GLib,Atspi):
             app.page=page;app.render()
     app.p.update(enabled=True,mode="offline",delay=400)
     translator=SyntheticTranslator();app.monitor.translate=translator
+    app.monitor.diagnostic=lambda reason:print("AT-SPI smoke:",reason,flush=True)
     if not app.monitor.start():
         print("AT-SPI listener registration failed",file=sys.stderr);return 1
     app.window.hide()
@@ -34,6 +35,7 @@ def run_smoke(app,Gtk,GLib,Atspi):
         code=fixture.poll()
         if code is None:return True
         outcome[0]=0 if code==0 and translator.calls==["سلام دوست من"] else 1
+        print("AT-SPI smoke: fixture exit =",code,"provider call count =",len(translator.calls),flush=True)
         Gtk.main_quit();return False
     GLib.timeout_add(100,poll)
     def timeout():
